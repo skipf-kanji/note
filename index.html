@@ -2354,26 +2354,23 @@ var Logic = (function () {
     var html = '<section class="detail-group"><div class="section-head"><h2 style="margin:0">役割分担</h2><span class="count">' + rs.filled + '/' + rs.total + ' 決定</span>' +
       '<button class="btn ghost" style="margin-left:auto;min-height:40px" data-act="edit-roles" data-id="' + esc(ev.id) + '">' + ICON.edit + '決める</button></div>';
     if (!roles.length) return html + '<p class="hint" style="margin:0">役割がありません。「担当を決める」から足せます。</p></section>';
-    Object.keys(Logic.TEAMS).forEach(function (team) {
-      var list = roles.filter(function (r) { return r.team === team; });
-      if (!list.length) return;
-      html += '<div class="role-team"><h3>' + esc(Logic.TEAMS[team]) + '</h3><ul class="role-list">' + list.map(function (r) {
+    // チームの見出しは使わない（2026-11-28）。役割を順に並べるだけ
+    (function (list) {
+      html += '<div class="role-team"><ul class="role-list">' + list.map(function (r) {
         var names = Logic.splitNames(r.who);
         return '<li class="role-row"><div class="role-head"><b>' + esc(r.name) + '</b><span class="role-who">' +
           (names.length ? names.map(function (n) { return '<span class="chip-who' + (n === myName() ? ' is-me' : '') + '">👤 ' + esc(n) + '</span>'; }).join('') : '<span class="flag warn">担当なし</span>') +
           '</span></div>' + (r.todo ? '<p>' + esc(r.todo) + '</p>' : '') + '</li>';
       }).join('') + '</ul></div>';
-    });
+    })(roles);
     return html + '</section>';
   }
   function roleBlock(r) {
     return '<fieldset class="role-edit"><legend>' + esc(r.name || '新しい役割') + '</legend><div class="fields">' +
       '<input type="hidden" name="key" value="' + esc(r.key) + '">' +
       '<label class="field"><span>担当者（何人でもOK。「・」で区切ります）</span><input class="input" name="who" value="' + esc(r.who) + '" placeholder="例：花子・太郎"></label>' +
-      '<label class="field half"><span>役割の名前</span><input class="input" name="name" value="' + esc(r.name) + '"></label>' +
-      '<label class="field half"><span>チーム</span><select class="input" name="team">' + Object.keys(Logic.TEAMS).map(function (k) {
-        return '<option value="' + k + '"' + (k === r.team ? ' selected' : '') + '>' + esc(Logic.TEAMS[k]) + '</option>';
-      }).join('') + '</select></label>' +
+      '<input type="hidden" name="team" value="' + esc(r.team || 'seminar') + '">' +
+      '<label class="field"><span>役割の名前</span><input class="input" name="name" value="' + esc(r.name) + '"></label>' +
       '<label class="field"><span>やること</span><textarea class="input" name="todo" rows="2">' + esc(r.todo) + '</textarea></label>' +
       '<label class="check-line" style="grid-column:1/-1;margin-top:0"><input type="checkbox" name="remove"><span>この開催ではこの役割を使わない</span></label>' +
       '</div></fieldset>';
