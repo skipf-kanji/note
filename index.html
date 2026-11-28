@@ -1893,9 +1893,7 @@ var Logic = (function () {
   var URLAUTH = { k: '', n: '' };
   function urlParams() {
     var o = {};
-    if (myToken()) o.k = myToken();
-    if (myName()) o.n = myName();
-    return o;
+    return o;  // URLに名前や合言葉は入れない（2026-11-28）
   }
   function syncUrl(hash) {
     var h = (window.google && google.script && google.script.history) || null;
@@ -2518,12 +2516,8 @@ var Logic = (function () {
     html += '<section class="section" style="margin-top:8px"><div class="section-head"><h2>あなた</h2></div><div class="card-note">' +
       'この端末では「<b>' + esc(myName()) + '</b>」として使っています。「私が担当する」を押すと、この名前が入ります。' +
       '<div class="btn-row" style="margin-top:12px"><button class="btn" data-act="rename">名前を変える</button><button class="btn ghost" data-act="logout">この端末からログアウト</button></div></div></section>';
-    html += '<section class="section"><div class="section-head"><h2>ほかの幹事さんを招待する</h2></div><div class="card-note">' +
-      '招待URLを送ると、相手は期と名前を入れるだけで入れます（コードの入力はいりません）。' +
-      '<div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="invite-url">💌 招待URLを作る</button></div></div></section>';
     html += '<section class="section"><div class="section-head"><h2>ホーム画面に追加する</h2></div><div class="card-note">' +
-      'ホーム画面から開くたびに名前を聞かれるときは、あなた専用のURLからホーム画面に追加し直してください。名前とコードが入っているので、次から聞かれません。' +
-      '<div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="home-url">📱 ホーム画面用のURLを作る</button></div></div></section>';
+      'iPhoneはSafariの共有ボタン（□に↑）→「ホーム画面に追加」、AndroidはChromeの︙→「ホーム画面に追加」で、アプリのように開けます。</div></section>';
     var cm = S.data.common || {};
     html += '<section class="section"><div class="section-head"><h2>毎回同じURL</h2></div><div class="card-note">' +
       'ZoomのURLと参加募集フォームは毎回同じなので、ここに1回入れれば、どの開催の案内文にも自動で入ります。' +
@@ -2534,11 +2528,6 @@ var Logic = (function () {
     html += '<section class="section"><div class="section-head"><h2>出欠フォームの回答シート</h2></div><div class="card-note">' +
       '講師の出欠フォームの回答（「フォームの回答（原本）」のシート）から、開催月の回答を自動で取り込みます。本名（かっこの中）は取り込みません。' +
       '<div class="btn-row" style="margin-top:12px"><a class="btn" href="https://docs.google.com/spreadsheets/d/' + esc(fm.sheetId || '') + '/edit" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn ghost" data-act="change-form-sheet">シートを変える</button></div></div></section>';
-    html += '<section class="section"><div class="section-head"><h2>幹事用コード</h2></div><div class="card-note">' +
-      (S.data.isOwner
-        ? 'あなたは管理者です。幹事さんが入れ替わったときや、URLが外に出てしまったときは、コードを変えてください。ほかの端末は、次に開いたとき新しいコードが必要になります。<div class="btn-row" style="margin-top:12px"><button class="btn" data-act="change-code">コードを変える</button></div>'
-        : 'コードは管理者が管理しています。新しい幹事さんには、管理者からコードを伝えてもらってください。') +
-      '</div></section>';
     html += '<section class="section" style="margin-top:8px"><div class="section-head"><h2>タスクのひな形</h2><span class="count">' + S.data.templates.length + '件</span></div>' +
       '<p class="hint" style="margin:0 0 8px">開催を登録したときに自動で作るタスクと、期限の初期値です。変えた内容は、これから登録する開催に使われます。</p>';
     PHASES.forEach(function (ph) {
@@ -3325,7 +3314,7 @@ var Logic = (function () {
         '</div><p class="hint">すでに「担当」に入っている名前は変わりません。</p><div class="btn-row"><button class="btn primary block" type="submit">保存する</button></div></form>');
     },
     'logout': function () {
-      confirmSheet('この端末からログアウトしますか？', '次に開くときは、名前と幹事用コードをもう一度入れます。データは消えません。', 'ログアウトする', false)
+      confirmSheet('この端末からログアウトしますか？', '次に開くときは、期と名前をもう一度入れます。データは消えません。', 'ログアウトする', false)
         .then(function (ok) { if (!ok) return; LS.del('kn-token'); LS.del('kn-name'); syncUrl(); S.data = null; S.auth = null; start(); });
     },
     'change-code': function () {
