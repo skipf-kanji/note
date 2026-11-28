@@ -1,0 +1,20 @@
+{
+  "name": "skipF 幹事ノート",
+  "short_name": "幹事ノート",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbf6f7",
+  "theme_color": "#c9a1a9",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
