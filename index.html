@@ -2183,7 +2183,7 @@ var Logic = (function () {
       (isPast(ev) ? pastFlags(ev) : '');
     return '<a class="event-card' + (isPast(ev) ? ' is-past' : '') + '" href="#event/' + esc(ev.id) + '">' +
       '<span class="cal"><span class="m">' + p.y + '.' + p.m + '</span><span class="d">' + p.d + '</span><span class="w">' + WD[p.w] + '曜</span></span>' +
-      '<span class="event-info"><h3>' + esc(eventLabel(ev)) + 'のセミナー</h3>' +
+      '<span class="event-info"><h3>' + esc(eventLabel(ev)) + 'セミナー</h3>' +
       '<p>' + esc([ev.venueName || '会場未定', timeRange(ev.seminarStart, ev.seminarEnd)].filter(Boolean).join('　')) + '</p>' +
       '<span class="bar" aria-hidden="true" style="display:block"><i style="width:' + rate + '%"></i></span>' +
       '<span class="event-flags"><span class="num" style="color:var(--ink-2);font-weight:500">' + done + '/' + list.length + '完了</span>' + flags + '</span>' +
@@ -2251,7 +2251,7 @@ var Logic = (function () {
       (p.rating ? '<span class="stars" aria-label="5段階で' + p.rating + '">' + stars(p.rating) + '</span>' : '') + '</div>' +
       '<p class="place-meta">' + esc([p.area, p.address, p.cost ? yen(p.cost) : ''].filter(Boolean).join('　')) + '</p>' +
       (p.review ? '<p class="place-review">' + esc(p.review) + '</p>' : '') +
-      '<a class="link-small" href="#event/' + esc(p.eventId) + '">' + esc((ev ? eventLabel(ev) + 'のセミナー　' : '') + md(p.date)) + '</a></article>';
+      '<a class="link-small" href="#event/' + esc(p.eventId) + '">' + esc((ev ? eventLabel(ev) + 'セミナー　' : '') + md(p.date)) + '</a></article>';
   }
 
   /** skipFマイページのセミナー日程。まだ登録していない回は、ボタンで登録できる */
@@ -2413,7 +2413,7 @@ var Logic = (function () {
     var list = tasksOf(ev.id);
     var open = list.filter(function (t) { return !t.done; }).length;
     var done = list.length - open, rate = list.length ? Math.round(done / list.length * 100) : 0;
-    var html = topbar(eventLabel(ev) + 'のセミナー', longDate(ev.date), {
+    var html = topbar(eventLabel(ev) + 'セミナー', longDate(ev.date), {
       back: 'events', noGear: true,
       right: '<button class="icon-btn" data-act="edit-event" data-id="' + esc(ev.id) + '" aria-label="開催情報を編集">' + ICON.edit + '</button>'
     });
