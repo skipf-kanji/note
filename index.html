@@ -1537,7 +1537,7 @@ var Logic = (function () {
       if (secondJoins(p)) s.second++;
       if (p.party === 'maybe') s.maybe++;
       if (p.party === 'none') s.none++;
-      if (!p.party) s.noAnswer++;
+      if (!p.party && p.mode !== 'online') s.noAnswer++;  // オンラインの人は懇親会の回答がいらない
       if (p.attended === 'yes') s.attended++;
     });
     s.expected = s.party * fee;
@@ -2840,7 +2840,7 @@ var Logic = (function () {
     html += list.length
       ? '<p class="hint people-hint" style="margin:0 0 6px">現地・未定 ' + list.length + '人。懇親会の回答は、LINE投票を見ながら名前の下の欄で選んでください。</p><ul class="people">' + list.map(function (p) { return personRow(p, ev); }).join('') + '</ul>'
       : '<div class="calm">ここに表示する人はいません。</div>';
-    if (onlinePeople.length && (S.peopleFilter === 'all' || S.peopleFilter === 'noanswer')) {
+    if (onlinePeople.length && S.peopleFilter === 'all') {
       html += '<section class="section"><div class="section-head"><h2>オンライン参加</h2><span class="count">' + onlinePeople.length + '人</span></div>' +
         '<div class="online-names">' + onlineGroups(onlinePeople) + '</div></section>';
     }
