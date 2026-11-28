@@ -1262,8 +1262,8 @@ var Logic = (function () {
       '・名前の前に『○期』と入れてください',
       '・耳だけ参加の方は、『👂🏻』もいれてくださいね♡',
       '・会場参加の方は、『会場』と入れてください',
-      '例） ・会場3期みかん',
-      '　　・👂🏻3期みかん',
+      '例） ・会場3期しお',
+      '　　・👂🏻3期しほママ',
       '必ず名前の前に入れるようにお願いします',
       'ブレイクアウト作成する場合もありますので',
       'ご協力お願いいたします！'
@@ -2862,7 +2862,7 @@ var Logic = (function () {
     var ev = eventById(S.peopleEventId);
     var body = '<div class="seg" role="group" aria-label="追加のしかた"><button type="button" data-addmode="bulk" aria-pressed="true">まとめて貼り付け</button><button type="button" data-addmode="one" aria-pressed="false">1人ずつ</button></div>' +
       '<form data-form="people-bulk" novalidate data-addpanel="bulk">' +
-        '<label class="field"><span>講師から届いた一覧を貼り付け</span><textarea class="input" name="text" rows="8" placeholder="1期ひとみん	現地&#10;みかん	オンライン"></textarea>' +
+        '<label class="field"><span>講師から届いた一覧を貼り付け</span><textarea class="input" name="text" rows="8" placeholder="3期しほママ	現地&#10;3期しお	オンライン"></textarea>' +
         '<span class="hint">1行に1人。「LINEの表示名」と「現地／オンライン」をタブかカンマで区切ります。「3期」のような列があれば期として読みます。スプレッドシートからそのままコピーできます。</span></label>' +
         '<label class="field" style="margin-top:10px"><span>またはCSVファイルを選ぶ</span><input class="input" type="file" name="file" accept=".csv,.txt,text/csv,text/plain"></label>' +
         '<p class="result-due" data-bulk-preview style="margin-top:10px"></p>' +
@@ -3549,7 +3549,7 @@ var Logic = (function () {
     } else {
       html += '<form data-form="login" novalidate><div class="fields">' +
         cohortField('cohort', 'あなたの期', Logic.splitCohort(myName()).cohort, { required: true, half: true }) +
-        field('name', 'あなたの名前', 'text', Logic.splitCohort(myName()).name, { required: true, ph: '例：みかん', half: true }) +
+        field('name', 'あなたの名前', 'text', Logic.splitCohort(myName()).name, { required: true, ph: '例：しお', half: true }) +
         (setup ? field('code', '幹事用コードを決める（半角の英数字4〜12文字）', 'text', '', { required: true, hint: '幹事さんにだけ伝えてください。6けた以上の数字がおすすめです' })
           : needCode ? field('code', '幹事用コード', 'text', '', { required: true, hint: '幹事さんから届いた招待URLから開くと、コードはいりません。コードを聞いている方はここに入れてください' }) : '') +
         '</div>' + (opts.message ? '<p class="hint" style="color:var(--late)">' + esc(opts.message) + '</p>' : '') +
