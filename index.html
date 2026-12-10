@@ -763,7 +763,6 @@ var Logic = (function () {
     { key: 'venue', name: 'セミナー会場の予約', phase: 'before', base: 'event', offset: -60 },
     { key: 'kickoff', name: '幹事の顔合わせ・役割分担を決める', phase: 'before', base: 'event', offset: -42 },
     { key: 'party_venue', name: '懇親会会場のリサーチ・予約', phase: 'before', base: 'event', offset: -45 },
-    { key: 'recruit', name: 'セミナー参加募集の案内', phase: 'before', base: 'prevMonth', day: 1 },
     { key: 'recruit_remind', name: 'セミナー参加回答締切のリマインド', phase: 'before', base: 'prevMonth', day: 12 },
     { key: 'seminar_deadline', name: 'セミナー参加回答締切', phase: 'before', base: 'field', field: 'seminarDeadline', offset: 0, locked: true },
     { key: 'party_invite', name: '懇親会参加確認の案内', phase: 'before', base: 'prevMonth', day: 18 },
@@ -788,7 +787,7 @@ var Logic = (function () {
   // あとから足したタスク（保存ずみのひな形にも1回だけ足す。消した人には二度と足さない）
   var NEW_TEMPLATE_KEYS = ['venue_candidates', 'kickoff', 'fee_check', 'nametag', 'photo_album', 'setup'];
   // やめたタスク（参加者は出欠フォームから自動で入るため・2026-11-28）
-  var DROPPED_TEMPLATE_KEYS = ['receive_list'];
+  var DROPPED_TEMPLATE_KEYS = ['receive_list', 'recruit'];  // recruit：前月1日の参加募集の案内はやめた（2026-12-10）
 
   var LOCKED = { key: 'seminar_deadline', name: 'セミナー参加回答締切', phase: 'before', base: 'field', field: 'seminarDeadline', offset: 0, locked: true };
 
@@ -998,34 +997,6 @@ var Logic = (function () {
    *   ・@All は誰かが使うと1時間みんな使えなくなるので、投稿時間は幹事どうしで相談（アプリが注意を出す）
    */
   var DEFAULT_MESSAGES = [
-    { key: 'recruit', name: 'セミナー参加募集', taskKey: 'recruit', body: [
-      '@All 【{{開催月}}月{{エリア}}セミナー｜参加お申し込みのお願い】',
-      '',
-      '{{開催月}}月のリアルセミナーについて、',
-      '参加のお申し込みをお願いいたします。',
-      '',
-      '会場参加・Zoom参加のどちらの方も',
-      '下のフォームからご回答ください🙏',
-      '',
-      LINE,
-      '【セミナー詳細】',
-      '📅 {{開催日}}',
-      '{{開始時間}}〜{{終了時間}} セミナー',
-      '',
-      '📍 会場',
-      '{{会場名}}',
-      '{{#会場URL}}{{会場URL}}',
-      '{{/会場URL}}' + LINE,
-      '',
-      '▼ お申し込みフォーム',
-      '{{募集フォームURL}}',
-      '',
-      '回答期限は',
-      '【🔔{{参加回答締切}}まで】とさせていただきます。',
-      'ご協力をよろしくお願いいたします。',
-      '{{#担当幹事}}',
-      '幹事：{{担当幹事}}{{/担当幹事}}'
-    ].join('\n') },
     { key: 'recruit_remind', name: 'セミナー参加回答締切のリマインド', taskKey: 'recruit_remind', body: [
       '@All 【リマインド】{{開催月}}月{{エリア}}セミナー 🔔',
       '',
@@ -1273,6 +1244,8 @@ var Logic = (function () {
   var PLACES = { '': 'オープンチャット', zoom: 'Zoomチャット' };
   // あとから足した案内文（保存ずみの一覧にも1回だけ足す。消した人には二度と足さない）
   var NEW_MESSAGE_KEYS = ['fee_prepay', 'start_notice'];
+  // やめた案内文（保存ずみの一覧からも1回だけ外す）
+  var DROPPED_MESSAGE_KEYS = ['recruit'];
   // 「LINE投票」の文は、懇親会アンケートの文の下のメモにまとめた（2026-11-28）
   // 事前集金の文の「お支払い方法」を懇親会メモに（保存ずみの文も1回だけ直す）
   var OLD_FEE_PART = '💳お支払い方法\n{{支払い方法}}\n\n📅お支払い期限';
@@ -1665,7 +1638,7 @@ var Logic = (function () {
     partyJoins: partyJoins, secondJoins: secondJoins, participantStats: participantStats,
     jpDate: jpDate, yen: yen, PLACEHOLDERS: PLACEHOLDERS.map(function (p) { return p[0]; }),
     renderMessage: renderMessage, DEFAULT_MESSAGES: DEFAULT_MESSAGES, normalizeMessages: normalizeMessages, PLACES: PLACES, NEW_MESSAGE_KEYS: NEW_MESSAGE_KEYS,
-    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS,
+    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS, DROPPED_MESSAGE_KEYS: DROPPED_MESSAGE_KEYS,
     TEAMS: TEAMS, DEFAULT_ROLES: DEFAULT_ROLES, parseRoles: parseRoles, splitNames: splitNames, roleForTask: roleForTask, roleStats: roleStats,
     timingGroup: timingGroup, PLACE_TYPES: PLACE_TYPES, placeLog: placeLog, MYPAGE_URL: MYPAGE_URL, parseMypageSchedule: parseMypageSchedule, matchSchedule: matchSchedule,
     isDate: isDate, addDays: addDays, diffDays: diffDays, prevMonthDay: prevMonthDay,
