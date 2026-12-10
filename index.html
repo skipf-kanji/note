@@ -637,6 +637,9 @@ textarea.input { min-height: 96px; resize: vertical; }
 .sum-card span { font-size: 12px; color: var(--ink-2); }
 .sum-card b { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .sum-card.is-empty b { color: var(--ink-3); font-weight: 500; }
+button.sum-card { font: inherit; text-align: left; cursor: pointer; width: 100%; }
+.sum-card:hover { border-color: var(--band-1); }
+.sum-card small { font-size: 11px; color: var(--accent-ink); }
 /* よく使うリンク */
 .link-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .link-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--accent-ink); }
@@ -2124,16 +2127,21 @@ var Logic = (function () {
   function summaryGrid(ev) {
     var rs = Logic.roleStats(rolesOf(ev), ev);
     var people = S.data.participants.filter(function (p) { return p.eventId === ev.id; });
+    // 4つめ：押したときの動き（edit=開催情報の入力・その欄へ／roles=役割分担／people=参加者の画面）
     var cards = [
-      ['セミナー会場', ev.venueName || '未定', !ev.venueName],
-      ['懇親会', ev.partyVenueName || (ev.partyArea ? ev.partyArea + '（お店は未定）' : '未定'), !ev.partyVenueName],
-      ['役割分担', rs.total ? rs.filled + '/' + rs.total + ' 決定' : 'なし', rs.filled < rs.total],
-      ['幹事メンバー', rs.members.length ? rs.members.length + '人' : 'まだ', !rs.members.length],
-      ['懇親会の回答締切', ev.partyDeadline ? md(ev.partyDeadline) : '未設定', !ev.partyDeadline],
-      ['参加者', people.length ? people.length + '人' : 'まだ', !people.length]
+      ['セミナー会場', ev.venueName || '未定', !ev.venueName, 'edit', 'venueBooker'],
+      ['懇親会', ev.partyVenueName || (ev.partyArea ? ev.partyArea + '（お店は未定）' : '未定'), !ev.partyVenueName, 'edit', 'partyArea'],
+      ['役割分担', rs.total ? rs.filled + '/' + rs.total + ' 決定' : 'なし', rs.filled < rs.total, 'roles'],
+      ['幹事メンバー', rs.members.length ? rs.members.length + '人' : 'まだ', !rs.members.length, 'roles'],
+      ['懇親会の回答締切', ev.partyDeadline ? md(ev.partyDeadline) : '未設定', !ev.partyDeadline, 'edit', 'partyDeadline'],
+      ['参加者', people.length ? people.length + '人' : 'まだ', !people.length, 'people']
     ];
-    return '<section class="sum-grid" aria-label="開催のまとめ">' + cards.map(function (c) {
-      return '<a class="sum-card' + (c[2] ? ' is-empty' : '') + '" href="#event/' + esc(ev.id) + '"><span>' + esc(c[0]) + '</span><b>' + esc(c[1]) + '</b></a>';
+    return '<section class="sum-grid" aria-label="開催のまとめ（押すと入力できます）">' + cards.map(function (c) {
+      var inner = '<span>' + esc(c[0]) + '</span><b>' + esc(c[1]) + '</b>' + (c[2] ? '<small>押して入れる</small>' : '');
+      var cls = 'sum-card' + (c[2] ? ' is-empty' : '');
+      if (c[3] === 'people') return '<a class="' + cls + '" href="#people">' + inner + '</a>';
+      return '<button type="button" class="' + cls + '" data-act="' + (c[3] === 'roles' ? 'edit-roles' : 'edit-event') + '" data-id="' + esc(ev.id) + '"' +
+        (c[4] ? ' data-focus="' + c[4] + '"' : '') + '>' + inner + '</button>';
     }).join('') + '</section>';
   }
 
@@ -2434,7 +2442,8 @@ var Logic = (function () {
     }
     html += rolesHtml(ev) + eventSummaryHtml(ev);
     EVENT_FIELDS.forEach(function (g) {
-      html += '<section class="detail-group"><h2>' + esc(g.group) + '</h2><dl class="dl">';
+      html += '<section class="detail-group"><div class="section-head"><h2 style="margin:0">' + esc(g.group) + '</h2>' +
+        '<button class="btn ghost" style="margin-left:auto;min-height:40px" data-act="edit-event" data-id="' + esc(ev.id) + '" data-focus="' + esc(g.items[0][0]) + '">' + ICON.edit + '直す</button></div><dl class="dl">';
       g.items.forEach(function (f) {
         var k = f[0], type = f[2], v = ev[k];
         if (k === 'date') return;
@@ -2999,7 +3008,7 @@ var Logic = (function () {
   }
 
   // 開催の登録・編集
-  function openEventForm(ev) {
+  function openEventForm(ev, focusName) {
     ev = ev || {};
     var body = '<form data-form="event" novalidate>' + (ev.id ? '<input type="hidden" name="id" value="' + esc(ev.id) + '">' : '');
     EVENT_FIELDS.forEach(function (g) {
@@ -3011,6 +3020,9 @@ var Logic = (function () {
     openSheet(ev.id ? '開催情報を編集' : '開催を登録', body, function (sheet) {
       var date = sheet.querySelector('[name=date]'), sd = sheet.querySelector('[name=seminarDeadline]');
       date.addEventListener('input', function () { sd.value = Logic.isDate(date.value) ? md(Logic.seminarDeadline(date.value)) : '開催日を入れると自動で入ります'; });
+      // 「直す」を押した所の欄まで送る
+      var target = focusName && sheet.querySelector('[name="' + focusName + '"]');
+      if (target) setTimeout(function () { (target.closest('label') || target).scrollIntoView({ block: 'center' }); }, 60);
     });
   }
 
@@ -3162,7 +3174,7 @@ var Logic = (function () {
       el.disabled = true; el.textContent = '読み取り中…';
       run('syncSchedule', {}).then(null, function () { el.disabled = false; el.textContent = 'マイページを読み直す'; });
     },
-    'edit-event': function (el) { openEventForm(eventById(el.dataset.id)); },
+    'edit-event': function (el) { openEventForm(eventById(el.dataset.id), el.dataset.focus); },
     'event-tab': function (el) { S.eventTab = el.dataset.tab; render(); },
     'place-area': function (el) { S.placeArea = el.dataset.area || ''; render(); },
     'edit-roles': function (el) { openRolesForm(eventById(el.dataset.id)); },
