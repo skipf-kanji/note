@@ -2063,10 +2063,10 @@ var Logic = (function () {
         '</span></button></li>';
   }
 
-  function taskSection(title, list, cls, emptyText) {
+  function taskSection(title, list, cls, emptyText, hideEvent) {
     if (!list.length && !emptyText) return '';
     return '<section class="section ' + (cls || '') + '"><div class="section-head"><h2>' + esc(title) + '</h2><span class="count">' + list.length + '件</span></div>' +
-      (list.length ? '<ul class="task-list">' + list.map(function (t) { return taskRow(t, { showEvent: true }); }).join('') + '</ul>' : '<p class="hint">' + esc(emptyText) + '</p>') +
+      (list.length ? '<ul class="task-list">' + list.map(function (t) { return taskRow(t, { showEvent: !hideEvent }); }).join('') + '</ul>' : '<p class="hint">' + esc(emptyText) + '</p>') +
       '</section>';
   }
 
@@ -2156,14 +2156,21 @@ var Logic = (function () {
         '</section>';
       html += nextCard(ev) + summaryGrid(ev) + linkList(ev);
     }
-    var mine = S.data.tasks.filter(function (t) { var e = eventById(t.eventId); return !t.done && t.assignee && t.assignee === myName() && e && !e.archived; }).sort(Logic.byDue);
-    if (mine.length) html += taskSection('あなたの担当', mine.slice(0, 5), '') + (mine.length > 5 ? '<p class="hint">ほか' + (mine.length - 5) + '件は、タスクの「自分の担当」で見られます。</p>' : '');
-    var any = d.overdue.length + d.today.length + d.soon.length;
-    html += taskSection('期限切れ', d.overdue, 'is-late');
-    html += taskSection('今日まで', d.today, 'is-today');
-    html += taskSection('7日以内', d.soon, '');
-    if (!any && S.data.events.length) {
-      var nextOpen = S.data.tasks.filter(function (t) { return !t.done && Logic.isDate(t.due) && t.due > today(); }).sort(Logic.byDue)[0];
+    // ホームは次のセミナーのタスクだけ（ほかの開催がまざって分かりにくい、という声から・2026-12-10）
+    if (!d.next) return html;
+    var nextId = d.next.id;
+    function isNext(t) { return t.eventId === nextId; }
+    var mine = S.data.tasks.filter(function (t) { return isNext(t) && !t.done && t.assignee && t.assignee === myName(); }).sort(Logic.byDue);
+    if (mine.length) html += taskSection('あなたの担当', mine.slice(0, 5), '', '', true) + (mine.length > 5 ? '<p class="hint">ほか' + (mine.length - 5) + '件は、タスクの「自分の担当」で見られます。</p>' : '');
+    var overdue = d.overdue.filter(isNext), todays = d.today.filter(isNext), soon = d.soon.filter(isNext);
+    var any = overdue.length + todays.length + soon.length;
+    html += taskSection('期限切れ', overdue, 'is-late', '', true);
+    html += taskSection('今日まで', todays, 'is-today', '', true);
+    html += taskSection('7日以内', soon, '', '', true);
+    var otherLate = d.overdue.filter(function (t) { return !isNext(t); }).length;
+    if (otherLate) html += '<p class="hint">ほかの開催にも期限切れのタスクが' + otherLate + '件あります。<a href="#tasks">タスク</a>の画面で開催を選ぶと見られます。</p>';
+    if (!any) {
+      var nextOpen = S.data.tasks.filter(function (t) { return isNext(t) && !t.done && Logic.isDate(t.due) && t.due > today(); }).sort(Logic.byDue)[0];
       html += '<section class="section"><div class="calm">7日以内にやることはありません。' +
         (nextOpen ? '<br>次は ' + md(nextOpen.due) + ' の「' + esc(nextOpen.name) + '」です。' : '') + '</div></section>';
     }
