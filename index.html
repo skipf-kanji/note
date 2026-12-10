@@ -792,6 +792,9 @@ var Logic = (function () {
    *   リサーチ＝開催日の45日前（そのまま・名前から「・予約」を外す）／案内＝開催日の21日前
    *   リマインド＝締切の1日前（締切が空なら開催日の15日前）／集計＝締切当日（空なら14日前）／予約＝開催日の12日前（新しく分けた）
    */
+  // 会場を予約する人（2026-12-10）。講師が予約する回は、会場の予約タスクを「確認して入れる」に変え、候補探しは出さない
+  var VENUE_LECTURER_NAME = '講師に会場と部屋を確認して、開催情報に入れる';
+
   var SCHEDULE_FIX_ID = 'sched:202612';
   var SCHEDULE_FIXES = [];  // 下でつくる。順番に1回ずつ当てる
   var SCHEDULE_FIX = {
@@ -1669,7 +1672,7 @@ var Logic = (function () {
     partyJoins: partyJoins, secondJoins: secondJoins, participantStats: participantStats,
     jpDate: jpDate, yen: yen, PLACEHOLDERS: PLACEHOLDERS.map(function (p) { return p[0]; }),
     renderMessage: renderMessage, DEFAULT_MESSAGES: DEFAULT_MESSAGES, normalizeMessages: normalizeMessages, PLACES: PLACES, NEW_MESSAGE_KEYS: NEW_MESSAGE_KEYS,
-    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS, SCHEDULE_FIX_ID: SCHEDULE_FIX_ID, SCHEDULE_FIXES: SCHEDULE_FIXES, fixSchedule: fixSchedule, DROPPED_MESSAGE_KEYS: DROPPED_MESSAGE_KEYS,
+    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS, SCHEDULE_FIX_ID: SCHEDULE_FIX_ID, SCHEDULE_FIXES: SCHEDULE_FIXES, VENUE_LECTURER_NAME: VENUE_LECTURER_NAME, fixSchedule: fixSchedule, DROPPED_MESSAGE_KEYS: DROPPED_MESSAGE_KEYS,
     TEAMS: TEAMS, DEFAULT_ROLES: DEFAULT_ROLES, parseRoles: parseRoles, splitNames: splitNames, roleForTask: roleForTask, roleStats: roleStats,
     timingGroup: timingGroup, PLACE_TYPES: PLACE_TYPES, placeLog: placeLog, MYPAGE_URL: MYPAGE_URL, parseMypageSchedule: parseMypageSchedule, matchSchedule: matchSchedule,
     isDate: isDate, addDays: addDays, diffDays: diffDays, prevMonthDay: prevMonthDay,
@@ -1758,6 +1761,7 @@ var Logic = (function () {
       ['seminarStart', '開始時間', 'time', { half: true }],
       ['seminarEnd', '終了時間', 'time', { half: true }],
       ['meetTime', '集合時間', 'time', { half: true }],
+      ['venueBooker', '会場を予約する人', 'select', { options: [['', '幹事'], ['lecturer', '講師']], half: true, hint: '講師にするとタスクが「講師に会場と部屋を確認して入れる」に変わります' }],
       ['venueName', '会場名', 'text'],
       ['venueAddress', '住所', 'text'],
       ['venueUrl', '会場のURL', 'url'],
@@ -2447,6 +2451,7 @@ var Logic = (function () {
         else if (type === 'date' || type === 'computed') shown = esc(md(v));
         else if (k === 'partyFee') shown = esc(yen(v));
         else if (type === 'checkbox') shown = v ? 'あり' : '';
+        else if (type === 'select') { shown = esc(((f[3].options || []).filter(function (op) { return op[0] === String(v || ''); })[0] || ['', ''])[1]); v = shown; }
         else shown = esc(v);
         if (k === 'seminarDeadline') shown += ' <span class="hint">（前月15日で固定）</span>';
         html += '<div><dt>' + esc(f[1]) + '</dt><dd class="' + (v ? '' : 'empty') + '">' + (v ? shown : '未入力') + '</dd></div>';
@@ -2991,6 +2996,8 @@ var Logic = (function () {
     var input;
     if (type === 'checkbox') return '<label class="check-line" style="grid-column:1/-1;margin-top:0"><input type="checkbox" name="' + name + '"' + (value ? ' checked' : '') + '><span>' + esc(label) + '</span></label>';
     if (type === 'textarea') input = '<textarea class="input" name="' + name + '" rows="3">' + esc(value) + '</textarea>';
+    else if (type === 'select') input = '<select class="input" name="' + name + '">' + (o.options || []).map(function (op) {
+      return '<option value="' + esc(op[0]) + '"' + (String(value || '') === op[0] ? ' selected' : '') + '>' + esc(op[1]) + '</option>'; }).join('') + '</select>';
     else if (type === 'computed') input = '<input class="input num" name="' + name + '" value="' + esc(md(value) || '開催日を入れると自動で入ります') + '" readonly>';
     else if (type === 'number') input = '<input class="input num" name="' + name + '" type="text" inputmode="numeric" pattern="[0-9]*" value="' + esc(value) + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + '>';
     else input = '<input class="input' + (type === 'date' || type === 'time' ? ' num' : '') + '" name="' + name + '" type="' + type + '" value="' + esc(value) + '"' +
