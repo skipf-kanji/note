@@ -779,8 +779,7 @@ var Logic = (function () {
     { key: 'reception', name: '受付・出欠確認', phase: 'day', base: 'event', offset: 0 },
     { key: 'fee_collect', name: '懇親会費の集金', phase: 'day', base: 'event', offset: 0 },
     { key: 'group_photo', name: '集合写真の撮影', phase: 'day', base: 'event', offset: 0 },
-    { key: 'photo_share', name: '写真の共有', phase: 'after', base: 'event', offset: 1 },
-    { key: 'thanks', name: 'お礼のメッセージ', phase: 'after', base: 'event', offset: 1 },
+    { key: 'thanks', name: 'お礼と写真の共有', phase: 'after', base: 'event', offset: 1 },
     { key: 'accounting', name: '会計・精算', phase: 'after', base: 'event', offset: 3 },
     { key: 'review', name: '振り返り・引き継ぎ', phase: 'after', base: 'event', offset: 7 }
   ];
@@ -808,6 +807,8 @@ var Logic = (function () {
   SCHEDULE_FIXES.push({ id: 'sched:202612b', map: { party_venue: { base: 'event', offset: -28 } } });
   // 2026-12-10（3回目）：セミナー会場の予約は開催日の30日前に
   SCHEDULE_FIXES.push({ id: 'sched:202612c', map: { venue: { base: 'event', offset: -30 } } });
+  // 2026-12-10（4回目）：お礼と写真の共有を1つのタスクに
+  SCHEDULE_FIXES.push({ id: 'sched:202612d', map: { thanks: { rename: ['お礼のメッセージ', 'お礼と写真の共有'] } } });
   /** ひな形（key）かタスク（templateKey）に日程の見直しを当てる。当てたら true */
   function fixSchedule(x, map) {
     var f = (map || SCHEDULE_FIX)[x.key || x.templateKey];
@@ -821,7 +822,7 @@ var Logic = (function () {
     return true;
   }
   // やめたタスク（参加者は出欠フォームから自動で入るため・2026-11-28）
-  var DROPPED_TEMPLATE_KEYS = ['receive_list', 'recruit'];  // recruit：前月1日の参加募集の案内はやめた（2026-12-10）
+  var DROPPED_TEMPLATE_KEYS = ['receive_list', 'recruit', 'photo_share'];  // recruit：前月1日の参加募集の案内はやめた（2026-12-10）
 
   var LOCKED = { key: 'seminar_deadline', name: 'セミナー参加回答締切', phase: 'before', base: 'field', field: 'seminarDeadline', offset: 0, locked: true };
 
@@ -1235,28 +1236,19 @@ var Logic = (function () {
       '会場にお越しの方は受付へどうぞ😊',
       '遅れる方は幹事までご連絡ください'
     ].join('\n') },
-    { key: 'photo_share', name: '写真共有', taskKey: 'photo_share', body: [
-      '@All 【{{開催月}}月{{エリア}}セミナー｜写真アルバムのご案内】📸',
-      '',
-      '当日の写真をアルバムにまとめました。',
-      '',
-      '▼ アルバムはこちら',
-      '{{写真共有URL}}',
-      '',
-      '撮った写真があれば、ぜひ追加してください！',
-      '保存も自由にどうぞ😊'
-    ].join('\n') },
-    { key: 'thanks', name: '開催後のお礼', taskKey: 'thanks', body: [
+    // お礼と写真の共有は1通にまとめた（2026-12-10）
+    { key: 'thanks', name: '開催後のお礼と写真の共有', taskKey: 'thanks', body: [
       '@All 【{{開催月}}月{{エリア}}セミナー ありがとうございました！】',
       '',
       'ご参加いただいたみなさん、',
       'そして講師の先生、',
       'ありがとうございました🙌',
-      '{{#写真共有URL}}',
-      '📸 当日の写真はこちらのアルバムからどうぞ',
+      '',
+      '📸 当日の写真をアルバムにまとめました',
       '{{写真共有URL}}',
-      '（撮った写真があれば、ぜひ追加してください！）',
-      '{{/写真共有URL}}',
+      '撮った写真があれば、ぜひ追加してください！',
+      '保存も自由にどうぞ😊',
+      '',
       '次回の開催もお楽しみに！',
       '幹事一同{{#担当幹事}}（{{担当幹事}}）{{/担当幹事}}'
     ].join('\n') },
@@ -1279,7 +1271,7 @@ var Logic = (function () {
   // あとから足した案内文（保存ずみの一覧にも1回だけ足す。消した人には二度と足さない）
   var NEW_MESSAGE_KEYS = ['fee_prepay', 'start_notice'];
   // やめた案内文（保存ずみの一覧からも1回だけ外す）
-  var DROPPED_MESSAGE_KEYS = ['recruit'];
+  var DROPPED_MESSAGE_KEYS = ['recruit', 'photo_share'];
   // 「LINE投票」の文は、懇親会アンケートの文の下のメモにまとめた（2026-11-28）
   // 事前集金の文の「お支払い方法」を懇親会メモに（保存ずみの文も1回だけ直す）
   var OLD_FEE_PART = '💳お支払い方法\n{{支払い方法}}\n\n📅お支払い期限';
@@ -1588,7 +1580,7 @@ var Logic = (function () {
     { key: 'second', team: 'party', name: '2次会（予約・会計）', todo: 'お店選び→仮予約→本予約→人数の連絡。当日の会計まで' }
   ];
   // タスクと役割のつながり（タスクに担当がいないとき、役割の担当者を出す）
-  var TASK_ROLE = { reception: 'reception', nametag: 'reception', group_photo: 'photo', photo_share: 'photo', photo_album: 'photo',
+  var TASK_ROLE = { reception: 'reception', nametag: 'reception', group_photo: 'photo', photo_share: 'photo', thanks: 'photo', photo_album: 'photo',
     party_venue: 'party', party_count: 'party', party_book: 'party', store_contact: 'party', fee_collect: 'party', fee_check: 'party', accounting: 'party' };
 
   /** 開催の役割一覧（空なら初期値）。who は「・」区切りで複数人OK */
