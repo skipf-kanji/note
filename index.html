@@ -762,7 +762,7 @@ var Logic = (function () {
     { key: 'venue_candidates', name: 'セミナー会場の候補を2〜3件探す（定員・Wi-Fi・プロジェクター・使える時間）', phase: 'before', base: 'event', offset: -75 },
     { key: 'venue', name: 'セミナー会場の予約', phase: 'before', base: 'event', offset: -60 },
     { key: 'kickoff', name: '幹事の顔合わせ・役割分担を決める', phase: 'before', base: 'event', offset: -42 },
-    { key: 'party_venue', name: '懇親会会場のリサーチ', phase: 'before', base: 'event', offset: -45 },
+    { key: 'party_venue', name: '懇親会会場のリサーチ', phase: 'before', base: 'event', offset: -28 },
     { key: 'recruit_remind', name: 'セミナー参加回答締切のリマインド', phase: 'before', base: 'prevMonth', day: 12 },
     { key: 'seminar_deadline', name: 'セミナー参加回答締切', phase: 'before', base: 'field', field: 'seminarDeadline', offset: 0, locked: true },
     { key: 'party_invite', name: '懇親会参加確認の案内', phase: 'before', base: 'event', offset: -21 },
@@ -793,15 +793,19 @@ var Logic = (function () {
    *   リマインド＝締切の1日前（締切が空なら開催日の15日前）／集計＝締切当日（空なら14日前）／予約＝開催日の12日前（新しく分けた）
    */
   var SCHEDULE_FIX_ID = 'sched:202612';
+  var SCHEDULE_FIXES = [];  // 下でつくる。順番に1回ずつ当てる
   var SCHEDULE_FIX = {
     party_venue: { rename: ['懇親会会場のリサーチ・予約', '懇親会会場のリサーチ'] },
     party_invite: { base: 'event', offset: -21 },
     party_remind: { base: 'field', field: 'partyDeadline', offset: -1, fallback: -15 },
     party_count: { base: 'field', field: 'partyDeadline', offset: 0, fallback: -14 }
   };
+  SCHEDULE_FIXES.push({ id: SCHEDULE_FIX_ID, map: SCHEDULE_FIX });
+  // 2026-12-10（2回目）：リサーチは早すぎるので開催日の28日前に
+  SCHEDULE_FIXES.push({ id: 'sched:202612b', map: { party_venue: { base: 'event', offset: -28 } } });
   /** ひな形（key）かタスク（templateKey）に日程の見直しを当てる。当てたら true */
-  function fixSchedule(x) {
-    var f = SCHEDULE_FIX[x.key || x.templateKey];
+  function fixSchedule(x, map) {
+    var f = (map || SCHEDULE_FIX)[x.key || x.templateKey];
     if (!f) return false;
     if (f.rename && x.name === f.rename[0]) x.name = f.rename[1];
     if (f.base) {
@@ -1663,7 +1667,7 @@ var Logic = (function () {
     partyJoins: partyJoins, secondJoins: secondJoins, participantStats: participantStats,
     jpDate: jpDate, yen: yen, PLACEHOLDERS: PLACEHOLDERS.map(function (p) { return p[0]; }),
     renderMessage: renderMessage, DEFAULT_MESSAGES: DEFAULT_MESSAGES, normalizeMessages: normalizeMessages, PLACES: PLACES, NEW_MESSAGE_KEYS: NEW_MESSAGE_KEYS,
-    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS, SCHEDULE_FIX_ID: SCHEDULE_FIX_ID, fixSchedule: fixSchedule, DROPPED_MESSAGE_KEYS: DROPPED_MESSAGE_KEYS,
+    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS, SCHEDULE_FIX_ID: SCHEDULE_FIX_ID, SCHEDULE_FIXES: SCHEDULE_FIXES, fixSchedule: fixSchedule, DROPPED_MESSAGE_KEYS: DROPPED_MESSAGE_KEYS,
     TEAMS: TEAMS, DEFAULT_ROLES: DEFAULT_ROLES, parseRoles: parseRoles, splitNames: splitNames, roleForTask: roleForTask, roleStats: roleStats,
     timingGroup: timingGroup, PLACE_TYPES: PLACE_TYPES, placeLog: placeLog, MYPAGE_URL: MYPAGE_URL, parseMypageSchedule: parseMypageSchedule, matchSchedule: matchSchedule,
     isDate: isDate, addDays: addDays, diffDays: diffDays, prevMonthDay: prevMonthDay,
