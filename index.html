@@ -762,12 +762,13 @@ var Logic = (function () {
     { key: 'venue_candidates', name: 'セミナー会場の候補を2〜3件探す（定員・Wi-Fi・プロジェクター・使える時間）', phase: 'before', base: 'event', offset: -75 },
     { key: 'venue', name: 'セミナー会場の予約', phase: 'before', base: 'event', offset: -60 },
     { key: 'kickoff', name: '幹事の顔合わせ・役割分担を決める', phase: 'before', base: 'event', offset: -42 },
-    { key: 'party_venue', name: '懇親会会場のリサーチ・予約', phase: 'before', base: 'event', offset: -45 },
+    { key: 'party_venue', name: '懇親会会場のリサーチ', phase: 'before', base: 'event', offset: -45 },
     { key: 'recruit_remind', name: 'セミナー参加回答締切のリマインド', phase: 'before', base: 'prevMonth', day: 12 },
     { key: 'seminar_deadline', name: 'セミナー参加回答締切', phase: 'before', base: 'field', field: 'seminarDeadline', offset: 0, locked: true },
-    { key: 'party_invite', name: '懇親会参加確認の案内', phase: 'before', base: 'prevMonth', day: 18 },
-    { key: 'party_remind', name: '懇親会回答締切のリマインド', phase: 'before', base: 'field', field: 'partyDeadline', offset: -2, fallback: -12 },
-    { key: 'party_count', name: '懇親会参加人数の集計', phase: 'before', base: 'field', field: 'partyDeadline', offset: 0, fallback: -10 },
+    { key: 'party_invite', name: '懇親会参加確認の案内', phase: 'before', base: 'event', offset: -21 },
+    { key: 'party_remind', name: '懇親会回答締切のリマインド', phase: 'before', base: 'field', field: 'partyDeadline', offset: -1, fallback: -15 },
+    { key: 'party_count', name: '懇親会参加人数の集計', phase: 'before', base: 'field', field: 'partyDeadline', offset: 0, fallback: -14 },
+    { key: 'party_book', name: '懇親会会場の予約', phase: 'before', base: 'event', offset: -12 },
     { key: 'store_contact', name: '店舗への最終人数連絡', phase: 'before', base: 'field', field: 'storeDeadline', offset: 0, fallback: -3 },
     { key: 'detail_remind', name: 'セミナー詳細のリマインド', phase: 'before', base: 'event', offset: -7 },
     { key: 'fee_check', name: '会費の集金状況を確認・まだの人へ連絡', phase: 'before', base: 'field', field: 'payDeadline', offset: 1, fallback: -6 },
@@ -785,7 +786,31 @@ var Logic = (function () {
   ];
 
   // あとから足したタスク（保存ずみのひな形にも1回だけ足す。消した人には二度と足さない）
-  var NEW_TEMPLATE_KEYS = ['venue_candidates', 'kickoff', 'fee_check', 'nametag', 'photo_album', 'setup'];
+  var NEW_TEMPLATE_KEYS = ['venue_candidates', 'kickoff', 'fee_check', 'nametag', 'photo_album', 'setup', 'party_book'];
+  /*
+   * 懇親会まわりの日程の見直し（2026-12-10）。保存ずみのひな形と、登録済みの開催の未完了タスクに1回だけ当てる
+   *   リサーチ＝開催日の45日前（そのまま・名前から「・予約」を外す）／案内＝開催日の21日前
+   *   リマインド＝締切の1日前（締切が空なら開催日の15日前）／集計＝締切当日（空なら14日前）／予約＝開催日の12日前（新しく分けた）
+   */
+  var SCHEDULE_FIX_ID = 'sched:202612';
+  var SCHEDULE_FIX = {
+    party_venue: { rename: ['懇親会会場のリサーチ・予約', '懇親会会場のリサーチ'] },
+    party_invite: { base: 'event', offset: -21 },
+    party_remind: { base: 'field', field: 'partyDeadline', offset: -1, fallback: -15 },
+    party_count: { base: 'field', field: 'partyDeadline', offset: 0, fallback: -14 }
+  };
+  /** ひな形（key）かタスク（templateKey）に日程の見直しを当てる。当てたら true */
+  function fixSchedule(x) {
+    var f = SCHEDULE_FIX[x.key || x.templateKey];
+    if (!f) return false;
+    if (f.rename && x.name === f.rename[0]) x.name = f.rename[1];
+    if (f.base) {
+      x.base = f.base; x.offset = f.offset;
+      if (f.base === 'event') { x.day = ''; x.field = ''; x.fallback = ''; }
+      else { x.field = f.field; x.fallback = f.fallback; x.day = ''; }
+    }
+    return true;
+  }
   // やめたタスク（参加者は出欠フォームから自動で入るため・2026-11-28）
   var DROPPED_TEMPLATE_KEYS = ['receive_list', 'recruit'];  // recruit：前月1日の参加募集の案内はやめた（2026-12-10）
 
@@ -1555,7 +1580,7 @@ var Logic = (function () {
   ];
   // タスクと役割のつながり（タスクに担当がいないとき、役割の担当者を出す）
   var TASK_ROLE = { reception: 'reception', nametag: 'reception', group_photo: 'photo', photo_share: 'photo', photo_album: 'photo',
-    party_venue: 'party', party_count: 'party', store_contact: 'party', fee_collect: 'party', fee_check: 'party', accounting: 'party' };
+    party_venue: 'party', party_count: 'party', party_book: 'party', store_contact: 'party', fee_collect: 'party', fee_check: 'party', accounting: 'party' };
 
   /** 開催の役割一覧（空なら初期値）。who は「・」区切りで複数人OK */
   function parseRoles(raw) {
@@ -1638,7 +1663,7 @@ var Logic = (function () {
     partyJoins: partyJoins, secondJoins: secondJoins, participantStats: participantStats,
     jpDate: jpDate, yen: yen, PLACEHOLDERS: PLACEHOLDERS.map(function (p) { return p[0]; }),
     renderMessage: renderMessage, DEFAULT_MESSAGES: DEFAULT_MESSAGES, normalizeMessages: normalizeMessages, PLACES: PLACES, NEW_MESSAGE_KEYS: NEW_MESSAGE_KEYS,
-    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS, DROPPED_MESSAGE_KEYS: DROPPED_MESSAGE_KEYS,
+    MEMO_MARK: MEMO_MARK, splitMemo: splitMemo, mergePollMemo: mergePollMemo, fixFeeNote: fixFeeNote, NEW_TEMPLATE_KEYS: NEW_TEMPLATE_KEYS, DROPPED_TEMPLATE_KEYS: DROPPED_TEMPLATE_KEYS, SCHEDULE_FIX_ID: SCHEDULE_FIX_ID, fixSchedule: fixSchedule, DROPPED_MESSAGE_KEYS: DROPPED_MESSAGE_KEYS,
     TEAMS: TEAMS, DEFAULT_ROLES: DEFAULT_ROLES, parseRoles: parseRoles, splitNames: splitNames, roleForTask: roleForTask, roleStats: roleStats,
     timingGroup: timingGroup, PLACE_TYPES: PLACE_TYPES, placeLog: placeLog, MYPAGE_URL: MYPAGE_URL, parseMypageSchedule: parseMypageSchedule, matchSchedule: matchSchedule,
     isDate: isDate, addDays: addDays, diffDays: diffDays, prevMonthDay: prevMonthDay,
