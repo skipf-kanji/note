@@ -760,7 +760,7 @@ var Logic = (function () {
   // 自動で作るタスクの初期値（設定画面で変えられる。seminar_deadline だけは固定）
   var DEFAULT_TEMPLATES = [
     { key: 'venue_candidates', name: 'セミナー会場の候補を2〜3件探す（定員・Wi-Fi・プロジェクター・使える時間）', phase: 'before', base: 'event', offset: -75 },
-    { key: 'venue', name: 'セミナー会場の予約', phase: 'before', base: 'event', offset: -60 },
+    { key: 'venue', name: 'セミナー会場の予約', phase: 'before', base: 'event', offset: -30 },
     { key: 'kickoff', name: '幹事の顔合わせ・役割分担を決める', phase: 'before', base: 'event', offset: -42 },
     { key: 'party_venue', name: '懇親会会場のリサーチ', phase: 'before', base: 'event', offset: -28 },
     { key: 'recruit_remind', name: 'セミナー参加回答締切のリマインド', phase: 'before', base: 'prevMonth', day: 12 },
@@ -803,6 +803,8 @@ var Logic = (function () {
   SCHEDULE_FIXES.push({ id: SCHEDULE_FIX_ID, map: SCHEDULE_FIX });
   // 2026-12-10（2回目）：リサーチは早すぎるので開催日の28日前に
   SCHEDULE_FIXES.push({ id: 'sched:202612b', map: { party_venue: { base: 'event', offset: -28 } } });
+  // 2026-12-10（3回目）：セミナー会場の予約は開催日の30日前に
+  SCHEDULE_FIXES.push({ id: 'sched:202612c', map: { venue: { base: 'event', offset: -30 } } });
   /** ひな形（key）かタスク（templateKey）に日程の見直しを当てる。当てたら true */
   function fixSchedule(x, map) {
     var f = (map || SCHEDULE_FIX)[x.key || x.templateKey];
