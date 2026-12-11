@@ -1550,8 +1550,8 @@ var Logic = (function () {
   // ===== 開催履歴・引き継ぎ（Phase 5） =====
   var COPY_FIELDS = ['area', 'organizer', 'seminarStart', 'seminarEnd', 'meetTime', 'venueName', 'venueAddress', 'venueUrl',
     'venueAccess', 'program', 'lunchInfo', 'belongings', 'partyArea', 'partyVenueName', 'partyAddress', 'partyUrl',
-    'partyStart', 'partyEnd', 'partyFee', 'partyNote', 'secondPlanned', 'secondVenueName', 'secondAddress', 'secondStart', 'secondNote', 'zoomUrl', 'payMethod'];
-  var PLACE_FIELDS = { venueName: 1, venueAddress: 1, venueUrl: 1, venueAccess: 1, lunchInfo: 1, partyArea: 1, partyVenueName: 1,
+    'partyStart', 'partyEnd', 'partyFee', 'partyNote', 'secondPlanned', 'secondVenueName', 'secondAddress', 'secondStart', 'secondNote', 'zoomUrl', 'payMethod', 'venueWifi'];
+  var PLACE_FIELDS = { venueName: 1, venueAddress: 1, venueUrl: 1, venueAccess: 1, venueWifi: 1, lunchInfo: 1, partyArea: 1, partyVenueName: 1,
     partyAddress: 1, partyUrl: 1, partyNote: 1, secondVenueName: 1, secondAddress: 1, secondNote: 1 };
   var SHIFT_FIELDS = ['partyDeadline', 'storeDeadline', 'cancelDeadline', 'payDeadline'];
 
@@ -1630,7 +1630,7 @@ var Logic = (function () {
     var out = [];
     events.filter(function (e) { return isDate(e.date); }).forEach(function (e) {
       if (e.venueName) out.push({ type: 'venue', name: e.venueName, area: e.area || '', address: e.venueAddress || '', url: e.venueUrl || '',
-        note: e.venueAccess || '', cost: e.venueCost || '', rating: num(e.venueRating), review: e.venueReview || '', date: e.date, eventId: e.id });
+        note: e.venueAccess || '', cost: e.venueCost || '', wifi: e.venueWifi || '', rating: num(e.venueRating), review: e.venueReview || '', date: e.date, eventId: e.id });
       if (e.partyVenueName) out.push({ type: 'party', name: e.partyVenueName, area: e.area || '', address: e.partyAddress || '', url: e.partyUrl || '',
         note: e.partyNote || '', cost: e.partyFee || '', rating: num(e.partyRating), review: e.partyReview || '', date: e.date, eventId: e.id });
       if (e.secondVenueName) out.push({ type: 'second', name: e.secondVenueName, area: e.area || '', address: e.secondAddress || '', url: '',
@@ -1760,6 +1760,7 @@ var Logic = (function () {
       ['venueName', '会場名', 'text'],
       ['venueAddress', '住所', 'text'],
       ['venueUrl', '会場のURL', 'url'],
+      ['venueWifi', 'Wi-Fi', 'select', { options: [['', '未確認'], ['yes', 'あり'], ['no', 'なし']], half: true }],
       ['venueAccess', 'アクセス（最寄駅・駐車場など）', 'textarea'],
       ['lunchInfo', '昼食について', 'textarea'],
       ['seminarDeadline', '参加回答締切', 'computed'] ] },
@@ -2264,7 +2265,7 @@ var Logic = (function () {
     var name = safeUrl(p.url) ? '<a href="' + esc(safeUrl(p.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(p.name) + '</a>' : esc(p.name);
     return '<article class="place-card"><div class="place-head"><b>' + name + '</b>' +
       (p.rating ? '<span class="stars" aria-label="5段階で' + p.rating + '">' + stars(p.rating) + '</span>' : '') + '</div>' +
-      '<p class="place-meta">' + esc([p.area, p.address, p.cost ? yen(p.cost) : ''].filter(Boolean).join('　')) + '</p>' +
+      '<p class="place-meta">' + esc([p.area, p.address, p.cost ? yen(p.cost) : '', p.wifi === 'yes' ? 'Wi-Fiあり' : p.wifi === 'no' ? 'Wi-Fiなし' : ''].filter(Boolean).join('　')) + '</p>' +
       (p.review ? '<p class="place-review">' + esc(p.review) + '</p>' : '') +
       '<a class="link-small" href="#event/' + esc(p.eventId) + '">' + esc((ev ? eventLabel(ev) + 'セミナー　' : '') + md(p.date)) + '</a></article>';
   }
