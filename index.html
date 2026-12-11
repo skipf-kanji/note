@@ -1760,7 +1760,7 @@ var Logic = (function () {
       ['venueName', '会場名', 'text'],
       ['venueAddress', '住所', 'text'],
       ['venueUrl', '会場のURL', 'url'],
-      ['venueWifi', 'Wi-Fi', 'select', { options: [['', '未確認'], ['yes', 'あり'], ['no', 'なし']], half: true }],
+      ['venueWifi', 'Wi-Fi', 'select', { options: [['', '未確認'], ['free', 'あり（無料）'], ['paid', 'あり（有料）'], ['no', 'なし']], half: true }],
       ['venueAccess', 'アクセス（最寄駅・駐車場など）', 'textarea'],
       ['lunchInfo', '昼食について', 'textarea'],
       ['seminarDeadline', '参加回答締切', 'computed'] ] },
@@ -2265,7 +2265,7 @@ var Logic = (function () {
     var name = safeUrl(p.url) ? '<a href="' + esc(safeUrl(p.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(p.name) + '</a>' : esc(p.name);
     return '<article class="place-card"><div class="place-head"><b>' + name + '</b>' +
       (p.rating ? '<span class="stars" aria-label="5段階で' + p.rating + '">' + stars(p.rating) + '</span>' : '') + '</div>' +
-      '<p class="place-meta">' + esc([p.area, p.address, p.cost ? yen(p.cost) : '', p.wifi === 'yes' ? 'Wi-Fiあり' : p.wifi === 'no' ? 'Wi-Fiなし' : ''].filter(Boolean).join('　')) + '</p>' +
+      '<p class="place-meta">' + esc([p.area, p.address, p.cost ? yen(p.cost) : '', ({ free: 'Wi-Fiあり（無料）', paid: 'Wi-Fiあり（有料）', yes: 'Wi-Fiあり', no: 'Wi-Fiなし' })[p.wifi] || ''].filter(Boolean).join('　')) + '</p>' +
       (p.review ? '<p class="place-review">' + esc(p.review) + '</p>' : '') +
       '<a class="link-small" href="#event/' + esc(p.eventId) + '">' + esc((ev ? eventLabel(ev) + 'セミナー　' : '') + md(p.date)) + '</a></article>';
   }
