@@ -1742,7 +1742,7 @@ var Logic = (function () {
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
   var PHASES = [['before', '開催前'], ['day', '当日'], ['after', '開催後']];
   var BASES = [['event', '開催日から数える'], ['prevMonth', '開催の前の月の◯日'], ['field', '締切から数える'], ['manual', '日付を指定する']];
-  var S = { data: null, route: { name: 'home' }, placeArea: '', eventTab: 'upcoming', taskEventId: null, taskFilter: 'open', msgEventId: null, peopleEventId: null, peopleFilter: 'all' };
+  var S = { data: null, route: { name: 'home' }, placeArea: '', eventTab: 'upcoming', taskEventId: null, taskFilter: 'open', msgEventId: null, peopleEventId: null, peopleFilter: 'onsite' };
   var app = document.getElementById('app');
   var sheetRoot = document.getElementById('sheet-root');
 
@@ -2838,12 +2838,15 @@ var Logic = (function () {
     var noKi = all.filter(function (p) { return !p.cohort; });
     if (noKi.length) html += '<div class="warn-box" style="margin-bottom:12px"><b>期が入っていない人が ' + noKi.length + '人います</b><span>' + esc(noKi.map(function (p) { return p.lineName; }).join('、')) + '</span><span class="hint">名前を押して、期を選んでください。</span></div>';
     var filters = hasSecond(ev)
-      ? [['all', 'すべて'], ['onsite', '現地'], ['party', '🍺懇親会'], ['second', '🍷2次会'], ['noanswer', '未回答'], ['unpaid', '未集金']]
-      : [['all', 'すべて'], ['onsite', '現地'], ['party', '🍺懇親会'], ['noanswer', '未回答'], ['unpaid', '未集金']];
+      ? [['onsite', '現地'], ['party', '🍺懇親会'], ['second', '🍷2次会'], ['noanswer', '未回答'], ['unpaid', '未集金']]
+      : [['onsite', '現地'], ['party', '🍺懇親会'], ['noanswer', '未回答'], ['unpaid', '未集金']];
+    // 「すべて」はややこしいのでなくした（2026-12-15）。現地を基本にし、未定・オンラインは下に分けて出す
+    if (!filters.some(function (f) { return f[0] === S.peopleFilter; })) S.peopleFilter = 'onsite';
     html += '<div class="seg seg-scroll" role="group" aria-label="絞り込み">' + filters.map(function (f) {
       return '<button data-act="people-filter" data-f="' + f[0] + '" aria-pressed="' + (S.peopleFilter === f[0]) + '">' + f[1] + '</button>';
     }).join('') + '</div>';
     var onlinePeople = all.filter(function (p) { return p.mode === 'online'; });
+    var undecided = all.filter(function (p) { return p.mode !== 'online' && p.mode !== 'onsite'; });
     var list = all.filter(function (p) {
       if (p.mode === 'online') return false;
       switch (S.peopleFilter) {
@@ -2852,13 +2855,19 @@ var Logic = (function () {
         case 'second': return Logic.secondJoins(p);
         case 'noanswer': return !p.party;
         case 'unpaid': return Logic.partyJoins(p) && !p.feePaid;
-        default: return true;
+        default: return p.mode === 'onsite';
       }
     });
+    var label = { onsite: '現地', party: '懇親会', second: '2次会', noanswer: '懇親会が未回答', unpaid: '未集金' }[S.peopleFilter] || '';
     html += list.length
-      ? '<p class="hint people-hint" style="margin:0 0 6px">現地・未定 ' + list.length + '人。懇親会の回答は、LINE投票を見ながら名前の下の欄で選んでください。</p><ul class="people">' + list.map(function (p) { return personRow(p, ev); }).join('') + '</ul>'
+      ? '<p class="hint people-hint" style="margin:0 0 6px">' + esc(label) + ' ' + list.length + '人。懇親会の回答は、LINE投票を見ながら名前の下の欄で選んでください。</p><ul class="people">' + list.map(function (p) { return personRow(p, ev); }).join('') + '</ul>'
       : '<div class="calm">ここに表示する人はいません。</div>';
-    if (onlinePeople.length && S.peopleFilter === 'all') {
+    if (S.peopleFilter === 'onsite' && undecided.length) {
+      html += '<section class="section"><div class="section-head"><h2>参加方法が未定</h2><span class="count">' + undecided.length + '人</span></div>' +
+        '<p class="hint" style="margin:0 0 6px">会場参加を検討中の人などです。決まったら、名前を押して参加方法を選んでください。</p>' +
+        '<ul class="people">' + undecided.map(function (p) { return personRow(p, ev); }).join('') + '</ul></section>';
+    }
+    if (onlinePeople.length && S.peopleFilter === 'onsite') {
       html += '<section class="section"><div class="section-head"><h2>オンライン参加</h2><span class="count">' + onlinePeople.length + '人</span></div>' +
         '<div class="online-names">' + onlineGroups(onlinePeople) + '</div></section>';
     }
