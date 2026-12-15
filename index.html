@@ -2888,7 +2888,9 @@ var Logic = (function () {
   }
   function seminarNoAnswerHtml(ev) {
     var na = seminarNoAnswerOf(ev);
-    if (!na) return '<div class="calm">まだ読み込んでいません。上の「いま取り込む」を押すと、講師の出欠シートから、セミナーにまだ答えていない人を読みます。</div>';
+    if (!na) return (S.data.form && S.data.form.syncedAt)
+      ? '<div class="calm">講師の出欠シートに、この月の回答のタブ（' + esc(ev.date.slice(0, 4) + ev.date.slice(5, 7)) + 'セミナー【回答】）がまだありません。タブができたあとに「いま取り込む」を押すと出ます。</div>'
+      : '<div class="calm">まだ読み込んでいません。上の「いま取り込む」を押すと、講師の出欠シートから、セミナーにまだ答えていない人を読みます。</div>';
     if (!na.length) return '<div class="calm">セミナーの出欠に、まだ答えていない人はいません。</div>';
     return '<p class="hint" style="margin:0 0 6px">セミナー未回答 ' + na.length + '人。講師の出欠シートで、まだフォームに答えていないFメンバーです（最後に取り込んだときの分）。</p>' +
       '<ul class="people">' + na.map(function (n) { return '<li class="na-row">' + esc(n) + '</li>'; }).join('') + '</ul>';
