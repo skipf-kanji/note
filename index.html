@@ -335,6 +335,8 @@ textarea.input { min-height: 96px; resize: vertical; }
 .seg-scroll { overflow-x: auto; scrollbar-width: none; }
 .seg-scroll button { flex: 1 0 auto; padding: 0 12px; }
 .people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.people .na-row { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.people .na-row:last-child { border-bottom: 0; }
 .person { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'main actions' 'party actions'; gap: 4px 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); align-items: center; }
 .person.is-absent .person-name { color: var(--done); text-decoration: line-through; }
 .person-main { grid-area: main; border: 0; background: none; text-align: left; padding: 0; cursor: pointer; min-width: 0; }
@@ -1488,6 +1490,13 @@ var Logic = (function () {
   }
 
   /** 「2026年11月」の形 */
+  /** 未回答の名前の一覧を整える：空を外し、（本名）のかっこを外して呼び名だけにする */
+  function cleanNoAnswer(list) {
+    return (list || []).map(function (s) {
+      return String(s || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, ' ').trim();
+    }).filter(function (s) { return s; });
+  }
+
   function monthLabel(date) {
     if (!isDate(date)) return '';
     var p = String(date).split('-');
@@ -1661,7 +1670,7 @@ var Logic = (function () {
 
   return {
     duplicateEventData: duplicateEventData, copyCustomTasks: copyCustomTasks, accountingSummary: accountingSummary,
-    personKey: personKey, monthLabel: monthLabel, parseFormRows: parseFormRows,
+    personKey: personKey, monthLabel: monthLabel, cleanNoAnswer: cleanNoAnswer, parseFormRows: parseFormRows,
     participantSheet: participantSheet, PARTY: PARTY, MODES: MODES, COHORTS: COHORTS, splitCohort: splitCohort,
     displayName: displayName, hasCohort: hasCohort, eventHasSecond: eventHasSecond, normName: normName, guessMode: guessMode, parseParticipants: parseParticipants,
     partyJoins: partyJoins, secondJoins: secondJoins, participantStats: participantStats,
@@ -2303,7 +2312,7 @@ var Logic = (function () {
     var st = Logic.participantStats(people, ev);
     return '<section class="detail-group"><h2>参加者と案内</h2><dl class="dl">' +
       (people.length ? '<div><dt>参加者</dt><dd>' + st.total + '人（現地 ' + st.onsite + '・オンライン ' + st.online + '）</dd></div>' +
-        '<div><dt>懇親会</dt><dd>' + st.party + '人' + (hasSecond(ev) ? '・2次会 ' + st.second + '人' : '') + (st.noAnswer ? '・懇親会の未回答 ' + st.noAnswer + '人' : '') + '</dd></div>' +
+        '<div><dt>懇親会</dt><dd>' + st.party + '人' + (hasSecond(ev) ? '・2次会 ' + st.second + '人' : '') + '</dd></div>' +
         (st.attended ? '<div><dt>当日の出席</dt><dd>' + st.attended + '人</dd></div>' : '') : '') +
       (posts.length ? '<div><dt>投稿した案内</dt><dd>' + posts.length + '件</dd></div>' : '') +
       '</dl></section>';
@@ -2826,7 +2835,7 @@ var Logic = (function () {
     html += '<div class="pstats">' +
       '<div class="stat"><b>' + st.onsite + '<small>人</small></b><span>現地</span></div>' +
       '<div class="stat"><b>' + st.party + '<small>人</small></b><span>懇親会' + (hasSecond(ev) ? '（2次会 ' + st.second + '）' : '') + '</span></div>' +
-      '<div class="stat' + (st.noAnswer ? ' is-warn' : '') + '"><b>' + st.noAnswer + '<small>人</small></b><span>懇親会の未回答' + (st.maybe ? '（検討中 ' + st.maybe + '）' : '') + '</span></div>' +
+      (function () { var na = seminarNoAnswerOf(ev); return na ? '<div class="stat' + (na.length ? ' is-warn' : '') + '"><b>' + na.length + '<small>人</small></b><span>セミナー未回答</span></div>' : ''; })() +
       '</div>';
     html += '<div class="money-box">' + (st.fee
       ? '<div class="money-head"><span>懇親会費の集金</span><b class="num">' + yenNum(st.collected) + '<small> / ' + yenNum(st.expected) + '</small></b></div>' +
@@ -2838,9 +2847,9 @@ var Logic = (function () {
     var noKi = all.filter(function (p) { return !p.cohort; });
     if (noKi.length) html += '<div class="warn-box" style="margin-bottom:12px"><b>期が入っていない人が ' + noKi.length + '人います</b><span>' + esc(noKi.map(function (p) { return p.lineName; }).join('、')) + '</span><span class="hint">名前を押して、期を選んでください。</span></div>';
     var filters = hasSecond(ev)
-      ? [['onsite', '現地'], ['undecided', '参加方法未定'], ['party', '🍺懇親会'], ['second', '🍷2次会'], ['noanswer', '懇親会の未回答'], ['unpaid', '未集金']]
-      : [['onsite', '現地'], ['undecided', '参加方法未定'], ['party', '🍺懇親会'], ['noanswer', '懇親会の未回答'], ['unpaid', '未集金']];
-    // 「すべて」はややこしいのでなくした（2026-12-15）。現地を基本にし、参加方法未定（会場参加検討中など）は別タブ、オンラインは現地タブの下に出す
+      ? [['onsite', '現地'], ['undecided', '会場参加検討中'], ['party', '🍺懇親会'], ['second', '🍷2次会'], ['seminar-na', 'セミナー未回答'], ['unpaid', '未集金']]
+      : [['onsite', '現地'], ['undecided', '会場参加検討中'], ['party', '🍺懇親会'], ['seminar-na', 'セミナー未回答'], ['unpaid', '未集金']];
+    // 「すべて」はややこしいのでなくした（2026-12-15）。現地を基本にし、会場参加検討中（参加方法が未定の人）は別タブ、セミナー未回答は講師のシートから読む、オンラインは現地タブの下に出す
     if (!filters.some(function (f) { return f[0] === S.peopleFilter; })) S.peopleFilter = 'onsite';
     html += '<div class="seg seg-scroll" role="group" aria-label="絞り込み">' + filters.map(function (f) {
       return '<button data-act="people-filter" data-f="' + f[0] + '" aria-pressed="' + (S.peopleFilter === f[0]) + '">' + f[1] + '</button>';
@@ -2853,14 +2862,15 @@ var Logic = (function () {
         case 'undecided': return p.mode !== 'onsite';  // 会場参加検討中など（オンラインは上で外している）
         case 'party': return Logic.partyJoins(p);
         case 'second': return Logic.secondJoins(p);
-        case 'noanswer': return !p.party;
         case 'unpaid': return Logic.partyJoins(p) && !p.feePaid;
         default: return true;
       }
     });
-    var label = { onsite: '現地', undecided: '参加方法未定', party: '懇親会', second: '2次会', noanswer: '懇親会の未回答', unpaid: '未集金' }[S.peopleFilter] || '';
+    var label = { onsite: '現地', undecided: '会場参加検討中', party: '懇親会', second: '2次会', unpaid: '未集金' }[S.peopleFilter] || '';
     var countText = label + ' ' + list.length + '人';
-    html += list.length
+    if (S.peopleFilter === 'seminar-na') {
+      html += seminarNoAnswerHtml(ev);
+    } else html += list.length
       ? '<p class="hint people-hint" style="margin:0 0 6px">' + esc(countText) + '。懇親会の回答は、LINE投票を見ながら名前の下の欄で選んでください。</p><ul class="people">' + list.map(function (p) { return personRow(p, ev); }).join('') + '</ul>'
       : '<div class="calm">ここに表示する人はいません。</div>';
     if (onlinePeople.length && S.peopleFilter === 'onsite') {
@@ -2869,6 +2879,19 @@ var Logic = (function () {
     }
     html += '<button class="fab" data-act="add-people" aria-label="参加者を追加" title="参加者を追加">' + ICON.plus + '<span class="fab-label">参加者を追加</span></button>';
     return html;
+  }
+
+  /** セミナー未回答の人（講師の出欠シートの「未回答」の列。取り込みのときに読む）。まだ読んでいなければ null */
+  function seminarNoAnswerOf(ev) {
+    var m = (S.data.form && S.data.form.noAnswer) || {};
+    return Object.prototype.hasOwnProperty.call(m, ev.id) ? m[ev.id] : null;
+  }
+  function seminarNoAnswerHtml(ev) {
+    var na = seminarNoAnswerOf(ev);
+    if (!na) return '<div class="calm">まだ読み込んでいません。上の「いま取り込む」を押すと、講師の出欠シートから、セミナーにまだ答えていない人を読みます。</div>';
+    if (!na.length) return '<div class="calm">セミナーの出欠に、まだ答えていない人はいません。</div>';
+    return '<p class="hint" style="margin:0 0 6px">セミナー未回答 ' + na.length + '人。講師の出欠シートで、まだフォームに答えていないFメンバーです（最後に取り込んだときの分）。</p>' +
+      '<ul class="people">' + na.map(function (n) { return '<li class="na-row">' + esc(n) + '</li>'; }).join('') + '</ul>';
   }
 
   function formBar() {
