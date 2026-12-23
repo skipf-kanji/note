@@ -771,6 +771,7 @@ var Logic = (function () {
     { key: 'recruit_remind', name: 'セミナー参加回答締切のリマインド', phase: 'before', base: 'prevMonth', day: 12 },
     { key: 'seminar_deadline', name: 'セミナー参加回答締切', phase: 'before', base: 'field', field: 'seminarDeadline', offset: 0, locked: true },
     { key: 'party_invite', name: '懇親会参加確認の案内', phase: 'before', base: 'event', offset: -21 },
+    { key: 'undecided_remind', name: '会場参加検討中の方へのリマインド', phase: 'before', base: 'event', offset: -17 },
     { key: 'party_remind', name: '懇親会回答締切のリマインド', phase: 'before', base: 'field', field: 'partyDeadline', offset: -1, fallback: -15 },
     { key: 'party_count', name: '懇親会参加人数の集計', phase: 'before', base: 'field', field: 'partyDeadline', offset: 0, fallback: -14 },
     { key: 'party_book', name: '懇親会会場の予約', phase: 'before', base: 'event', offset: -12 },
@@ -790,7 +791,7 @@ var Logic = (function () {
   ];
 
   // あとから足したタスク（保存ずみのひな形にも1回だけ足す。消した人には二度と足さない）
-  var NEW_TEMPLATE_KEYS = ['venue_candidates', 'kickoff', 'fee_check', 'nametag', 'photo_album', 'setup', 'party_book'];
+  var NEW_TEMPLATE_KEYS = ['venue_candidates', 'kickoff', 'fee_check', 'nametag', 'photo_album', 'setup', 'party_book', 'undecided_remind'];
   /*
    * 懇親会まわりの日程の見直し（2026-12-10）。保存ずみのひな形と、登録済みの開催の未完了タスクに1回だけ当てる
    *   リサーチ＝開催日の45日前（そのまま・名前から「・予約」を外す）／案内＝開催日の21日前
@@ -807,13 +808,16 @@ var Logic = (function () {
     party_remind: { base: 'field', field: 'partyDeadline', offset: -1, fallback: -15 },
     party_count: { base: 'field', field: 'partyDeadline', offset: 0, fallback: -14 }
   };
-  SCHEDULE_FIXES.push({ id: SCHEDULE_FIX_ID, map: SCHEDULE_FIX });
+  // add：これからの開催に、そのタスクがなければ1つ足す
+  SCHEDULE_FIXES.push({ id: SCHEDULE_FIX_ID, map: SCHEDULE_FIX, add: 'party_book' });
   // 2026-12-10（2回目）：リサーチは早すぎるので開催日の28日前に
   SCHEDULE_FIXES.push({ id: 'sched:202612b', map: { party_venue: { base: 'event', offset: -28 } } });
   // 2026-12-10（3回目）：セミナー会場の予約は開催日の30日前に
   SCHEDULE_FIXES.push({ id: 'sched:202612c', map: { venue: { base: 'event', offset: -30 } } });
   // 2026-12-10（4回目）：お礼と写真の共有を1つのタスクに
   SCHEDULE_FIXES.push({ id: 'sched:202612d', map: { thanks: { rename: ['お礼のメッセージ', 'お礼と写真の共有'] } } });
+  // 2026-12-23：会場参加検討中の方へのリマインド（開催日の17日前）を足す
+  SCHEDULE_FIXES.push({ id: 'sched:202612e', map: {}, add: 'undecided_remind' });
   /** ひな形（key）かタスク（templateKey）に日程の見直しを当てる。当てたら true */
   function fixSchedule(x, map) {
     var f = (map || SCHEDULE_FIX)[x.key || x.templateKey];
@@ -961,6 +965,7 @@ var Logic = (function () {
     ['持ち物', function (e) { return e.belongings; }],
     ['募集フォームURL', function (e) { return e.formUrl; }],
     ['参加回答締切', function (e) { return jpDate(seminarDeadline(e.date)); }],
+    ['検討中人数', function (e) { return e.undecidedCount || ''; }],  // 参加者の一覧から数えて画面が入れる（0人は空）
     ['懇親会エリア', function (e) { return e.partyArea; }],
     ['懇親会会場名', function (e) { return e.partyVenueName; }],
     ['懇親会住所', function (e) { return e.partyAddress; }],
@@ -1018,6 +1023,8 @@ var Logic = (function () {
   }
 
   var LINE = '━━━━━━━━━━━━';
+  // 期限を幹事で相談して入れる文の、空けてある所（入れ忘れると画面で知らせる）
+  var BLANK_DEADLINE = '【🔔　/　(　)まで】';
   // この行から下は、投票を作るときなどのメモ（コピーされない）
   var MEMO_MARK = '--- ここから下はメモ（コピーされません） ---';
   /** 案内文を「貼る文」と「メモ」に分ける */
@@ -1050,6 +1057,26 @@ var Logic = (function () {
       '',
       '▼ お申し込みはこちら',
       '{{募集フォームURL}}'
+    ].join('\n') },
+    { key: 'undecided_remind', name: '会場参加検討中の方へのリマインド', taskKey: 'undecided_remind', body: [
+      '{{#検討中人数}}@All 【リマインド】{{開催月}}月{{エリア}}セミナー 会場参加を検討中のみなさまへ 🔔',
+      '',
+      '出欠フォームで「会場参加検討中」と',
+      'ご回答いただいた方が、いま{{検討中人数}}名いらっしゃいます。',
+      '検討中のままになっていないか、',
+      '一度ご確認をお願いいたします🙏',
+      '',
+      '📅 {{開催日}} {{開始時間}}〜{{終了時間}}',
+      '📍 {{会場名}}',
+      '',
+      '検討中の方は' + BLANK_DEADLINE + 'に、',
+      'このスレッドへ、下の番号でご返信をお願いいたします。',
+      '',
+      '① 会場参加（午前から）',
+      '② 会場参加（午後から）',
+      '③ Zoom参加',
+      '④ 不参加',
+      '⑤ まだ検討中（いつ頃決まりそうかも一言）{{/検討中人数}}{{^検討中人数}}（いま、会場参加検討中の方はいません。この連絡は送らなくて大丈夫です）{{/検討中人数}}'
     ].join('\n') },
     { key: 'party_invite', name: '懇親会の出欠アンケート', taskKey: 'party_invite', body: [
       '@All 【{{開催月}}月{{エリア}}セミナー｜懇親会' + NIJI + 'の出欠投票】',
@@ -1274,7 +1301,7 @@ var Logic = (function () {
 
   var PLACES = { '': 'オープンチャット', zoom: 'Zoomチャット' };
   // あとから足した案内文（保存ずみの一覧にも1回だけ足す。消した人には二度と足さない）
-  var NEW_MESSAGE_KEYS = ['fee_prepay', 'start_notice'];
+  var NEW_MESSAGE_KEYS = ['fee_prepay', 'start_notice', 'undecided_remind'];
   // やめた案内文（保存ずみの一覧からも1回だけ外す）
   var DROPPED_MESSAGE_KEYS = ['recruit', 'photo_share'];
   // 「LINE投票」の文は、懇親会アンケートの文の下のメモにまとめた（2026-11-28）
@@ -1546,6 +1573,12 @@ var Logic = (function () {
     if (am) return 'am';
     return pmStart || /午後/.test(t) ? 'pm' : '';
   }
+  /** 不参加に変わった人（フォームの変更か、メモの最初に「不参加」と書いた人） */
+  function isAbsent(p) { return !p.mode && /【フォームで不参加に変更】|^\s*不参加/.test(String(p.memo || '')); }
+  /** 会場参加検討中の人数（不参加に変わった人は数えない） */
+  function undecidedCount(list) {
+    return (list || []).filter(function (p) { return p.mode !== 'onsite' && p.mode !== 'online' && !isAbsent(p); }).length;
+  }
   /** 午前の部だけで帰る人 */
   function morningOnly(memo) { return /午前(の部|中)?(\([^)]*\))?(のみ|だけ)/.test(String(memo || '').normalize('NFKC')); }
 
@@ -1685,7 +1718,7 @@ var Logic = (function () {
 
   return {
     duplicateEventData: duplicateEventData, copyCustomTasks: copyCustomTasks, accountingSummary: accountingSummary,
-    personKey: personKey, monthLabel: monthLabel, cleanNoAnswer: cleanNoAnswer, arrivalOf: arrivalOf, morningOnly: morningOnly, parseFormRows: parseFormRows,
+    personKey: personKey, monthLabel: monthLabel, cleanNoAnswer: cleanNoAnswer, arrivalOf: arrivalOf, morningOnly: morningOnly, isAbsent: isAbsent, undecidedCount: undecidedCount, BLANK_DEADLINE: BLANK_DEADLINE, parseFormRows: parseFormRows,
     participantSheet: participantSheet, PARTY: PARTY, MODES: MODES, COHORTS: COHORTS, splitCohort: splitCohort,
     displayName: displayName, hasCohort: hasCohort, eventHasSecond: eventHasSecond, normName: normName, guessMode: guessMode, parseParticipants: parseParticipants,
     partyJoins: partyJoins, secondJoins: secondJoins, participantStats: participantStats,
@@ -1841,6 +1874,7 @@ var Logic = (function () {
     for (var k in ev) o[k] = ev[k];
     if (c.zoomUrl) o.zoomUrl = c.zoomUrl;
     if (c.formUrl) o.formUrl = c.formUrl;
+    if (ev.id) o.undecidedCount = Logic.undecidedCount(peopleOf(ev.id));  // 案内文の{{検討中人数}}
     return o;
   }
   function rolesOf(ev) { return Logic.parseRoles(ev && ev.roles); }
@@ -2681,6 +2715,9 @@ var Logic = (function () {
         '<span class="hint">文の中の【〇〇：未入力】の所です。開催情報に入れると、自動で入ります。' + (/ZoomURL|募集フォームURL/.test(r.missing.join()) ? 'ZoomのURLと参加募集フォームは、設定の「毎回同じURL」に入れます。' : '') + '</span>' +
         '<button class="btn" type="button" data-act="edit-event" data-id="' + esc(ev.id) + '">開催情報を入力する</button></div>';
     }
+    if (r.text.indexOf(Logic.BLANK_DEADLINE) >= 0) {
+      body += '<div class="warn-box"><b>期限を入れてから送ります</b><span>文の中の' + esc(Logic.BLANK_DEADLINE) + 'の所に、幹事で決めた日付を入れてからコピーします。</span></div>';
+    }
     if (r.unknown.length) {
       body += '<div class="warn-box"><b>テンプレートに知らない項目があります</b><span>' + esc(r.unknown.map(function (u) { return '{{' + u + '}}'; }).join('、')) + '</span>' +
         '<span class="hint">テンプレートの編集で、項目名を直してください。</span></div>';
@@ -2820,7 +2857,7 @@ var Logic = (function () {
 
   function personRow(p, ev) {
     var joins = Logic.partyJoins(p);
-    var mode = p.mode ? '<span class="tag ' + (p.mode === 'onsite' ? 'tag-onsite' : 'tag-online') + '">' + Logic.MODES[p.mode] + '</span>' : '<span class="tag">参加方法：未定</span>';
+    var mode = p.mode ? '<span class="tag ' + (p.mode === 'onsite' ? 'tag-onsite' : 'tag-online') + '">' + Logic.MODES[p.mode] + '</span>' : '<span class="tag">' + (Logic.isAbsent(p) ? '不参加' : '参加方法：未定') + '</span>';
     return '<li class="person' + (p.attended === 'no' ? ' is-absent' : '') + '">' +
       '<button class="person-main" data-act="edit-person" data-id="' + esc(p.id) + '"><span class="person-name">' + nameHtml(p) + '</span>' +
         '<span class="person-meta">' + mode + (p.realName ? '<span class="pin">' + esc(p.realName) + '</span>' : '') + (p.mode === 'onsite' && Logic.morningOnly(p.memo) ? '<span class="tag">午前のみ</span>' : '') + (p.memo ? '<span class="pin">メモあり</span>' : '') + '</span></button>' +
