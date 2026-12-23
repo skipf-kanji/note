@@ -1534,6 +1534,21 @@ var Logic = (function () {
     return Object.keys(latest).map(function (k) { return latest[k]; }).sort(function (a, b) { return a.t - b.t; });
   }
 
+  /**
+   * メモ（フォームの「参加可能時間」）から、午前から＝'am'／午後から＝'pm' を読む。
+   * 空欄や、両方に読める自由記入は '' （推測で分けず、画面で「時間の確認が必要」に出す）
+   */
+  function arrivalOf(memo) {
+    var t = String(memo || '').normalize('NFKC');
+    var am = /セミナー開始|午前|朝から|(^|[^\d])(9|10|11)(:\d\d|時)/.test(t);
+    var pmStart = /午後から|午後の部|(^|[^\d])1[2-6](:\d\d|時(半|\d+分)?)(頃|ごろ|くらい|ぐらい)?(から|〜|~|に)/.test(t);
+    if (am && pmStart) return '';
+    if (am) return 'am';
+    return pmStart || /午後/.test(t) ? 'pm' : '';
+  }
+  /** 午前の部だけで帰る人 */
+  function morningOnly(memo) { return /午前(の部|中)?(\([^)]*\))?(のみ|だけ)/.test(String(memo || '').normalize('NFKC')); }
+
   function partyJoins(p) { return p.party === 'both' || p.party === 'party'; }
   function secondJoins(p) { return p.party === 'both' || p.party === 'second'; }
 
@@ -1670,7 +1685,7 @@ var Logic = (function () {
 
   return {
     duplicateEventData: duplicateEventData, copyCustomTasks: copyCustomTasks, accountingSummary: accountingSummary,
-    personKey: personKey, monthLabel: monthLabel, cleanNoAnswer: cleanNoAnswer, parseFormRows: parseFormRows,
+    personKey: personKey, monthLabel: monthLabel, cleanNoAnswer: cleanNoAnswer, arrivalOf: arrivalOf, morningOnly: morningOnly, parseFormRows: parseFormRows,
     participantSheet: participantSheet, PARTY: PARTY, MODES: MODES, COHORTS: COHORTS, splitCohort: splitCohort,
     displayName: displayName, hasCohort: hasCohort, eventHasSecond: eventHasSecond, normName: normName, guessMode: guessMode, parseParticipants: parseParticipants,
     partyJoins: partyJoins, secondJoins: secondJoins, participantStats: participantStats,
@@ -2808,7 +2823,7 @@ var Logic = (function () {
     var mode = p.mode ? '<span class="tag ' + (p.mode === 'onsite' ? 'tag-onsite' : 'tag-online') + '">' + Logic.MODES[p.mode] + '</span>' : '<span class="tag">参加方法：未定</span>';
     return '<li class="person' + (p.attended === 'no' ? ' is-absent' : '') + '">' +
       '<button class="person-main" data-act="edit-person" data-id="' + esc(p.id) + '"><span class="person-name">' + nameHtml(p) + '</span>' +
-        '<span class="person-meta">' + mode + (p.realName ? '<span class="pin">' + esc(p.realName) + '</span>' : '') + (p.memo ? '<span class="pin">メモあり</span>' : '') + '</span></button>' +
+        '<span class="person-meta">' + mode + (p.realName ? '<span class="pin">' + esc(p.realName) + '</span>' : '') + (p.mode === 'onsite' && Logic.morningOnly(p.memo) ? '<span class="tag">午前のみ</span>' : '') + (p.memo ? '<span class="pin">メモあり</span>' : '') + '</span></button>' +
       '<select class="party-select v-' + (p.party || 'none-yet') + '" data-change="party" data-id="' + esc(p.id) + '" aria-label="' + esc(Logic.displayName(p)) + 'の懇親会の回答">' + options(partyOptions(ev), p.party) + '</select>' +
       '<div class="person-actions">' +
         '<button class="pill" data-act="toggle-attend" data-id="' + esc(p.id) + '" aria-pressed="' + (p.attended === 'yes') + '">' + ICON.check + '出席</button>' +
@@ -2870,6 +2885,8 @@ var Logic = (function () {
     var countText = label + ' ' + list.length + '人';
     if (S.peopleFilter === 'seminar-na') {
       html += seminarNoAnswerHtml(ev);
+    } else if (S.peopleFilter === 'onsite' && list.length) {
+      html += arrivalGroups(list, ev);
     } else html += list.length
       ? '<p class="hint people-hint" style="margin:0 0 6px">' + esc(countText) + '。懇親会の回答は、LINE投票を見ながら名前の下の欄で選んでください。</p><ul class="people">' + list.map(function (p) { return personRow(p, ev); }).join('') + '</ul>'
       : '<div class="calm">ここに表示する人はいません。</div>';
@@ -2879,6 +2896,17 @@ var Logic = (function () {
     }
     html += '<button class="fab" data-act="add-people" aria-label="参加者を追加" title="参加者を追加">' + ICON.plus + '<span class="fab-label">参加者を追加</span></button>';
     return html;
+  }
+
+  /** 現地の人を、午前から／午後から／時間の確認が必要 に分けて出す（いない組は出さない） */
+  function arrivalGroups(list, ev) {
+    return [['am', '午前から参加'], ['pm', '午後から参加'], ['', '時間の確認が必要']].map(function (g) {
+      var ps = list.filter(function (p) { return Logic.arrivalOf(p.memo) === g[0]; });
+      if (!ps.length) return '';
+      return '<section class="section arrival"><div class="section-head"><h2>' + g[1] + '</h2><span class="count">' + ps.length + '人</span></div>' +
+        (g[0] ? '' : '<p class="hint" style="margin:0 0 6px">フォームの答えから時間がわからない人です。本人に確認して、名前を押してメモに「午前から」か「午後から」と書くと、上に移ります。</p>') +
+        '<ul class="people">' + ps.map(function (p) { return personRow(p, ev); }).join('') + '</ul></section>';
+    }).join('');
   }
 
   /** セミナー未回答の人（講師の出欠シートの「未回答」の列。取り込みのときに読む）。まだ読んでいなければ null */
